@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Official Brand Color Palette (Locked) */
+  --color-obsidian: #080A09;
+  --color-charcoal: #171717;
+  --color-gold: #D6B66E;
+  --color-gold-light: #E8CF93;
+  --color-gold-dark: #B08E45;
+  --color-emerald: #147A50;
+  --color-emerald-light: #1B9965;
+  --color-ivory: #FFF8E7;
+
+  /* Derived Semantic Surface & Border Tokens */
+  --color-surface-elevated: #1D1F1E;
+  --color-border-gold: rgba(214, 182, 110, 0.22);
+  --color-border-gold-strong: rgba(214, 182, 110, 0.65);
+  --color-ivory-muted: rgba(255, 248, 231, 0.72);
+  --color-ivory-subtle: rgba(255, 248, 231, 0.48);
+
+  /* Typography (Self-hosted via @fontsource for deterministic offline & edge builds) */
+  --font-serif: "Playfair Display", "Noto Serif Gurmukhi", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", "Noto Sans Gurmukhi", system-ui, -apple-system, sans-serif;
+  --font-punjabi-serif: "Noto Serif Gurmukhi", "Playfair Display", Georgia, serif;
+  --font-punjabi: "Noto Sans Gurmukhi", "Inter", system-ui, sans-serif;
+
+  /* Luxury Shadows & Glows */
+  --shadow-gold-glow: 0 0 28px rgba(214, 182, 110, 0.16);
+  --shadow-card: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+:root {
+  color-scheme: dark;
+  --glass-obsidian: rgba(8, 10, 9, 0.8);
+  --scrim-hero: linear-gradient(
+    90deg,
+    rgba(8, 10, 9, 0.9) 0%,
+    rgba(8, 10, 9, 0.5) 55%,
+    rgba(8, 10, 9, 0.18) 100%
+  );
+}
+
+html {
+  background-color: #080A09;
+  color: #FFF8E7;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: #080A09;
+  color: #FFF8E7;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+}
+
+/* Native Gurmukhi Punjabi Typography Optimization (prevents vowel/matra clipping) */
+html[lang="pa"] body {
+  font-family: var(--font-punjabi);
+  line-height: 1.65;
+}
+
+html[lang="pa"] .font-serif,
+html[lang="pa"] h1,
+html[lang="pa"] h2,
+html[lang="pa"] h3 {
+  font-family: var(--font-punjabi-serif);
+  line-height: 1.35;
+}
+
+::selection {
+  background-color: rgba(214, 182, 110, 0.3);
+  color: #FFF8E7;
+}
+
+/* Refined Luxury Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080A09;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(214, 182, 110, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(214, 182, 110, 0.55);
+}
+
+/* Gold Hairline Utility */
+.luxury-hairline {
+  border-color: rgba(214, 182, 110, 0.22);
+}
+
+.luxury-glass {
+  background: var(--glass-obsidian);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}

@@ -1,0 +1,90 @@
+name: Ranja Dairy Farmer — Enterprise CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-security-gate:
+    name: Validate, Lint, Test, Security & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema & generate client
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ranja_ci
+        run: |
+          pnpm db:validate
+          pnpm db:generate
+
+      - name: Strict TypeScript compilation
+        run: pnpm typecheck
+
+      - name: ESLint code quality check
+        run: pnpm lint
+
+      - name: Automated Vitest security, RBAC, bilingual & SEO tests
+        run: pnpm test
+
+      - name: Official Punjabi terminology guard (Buttermilk = ਮੱਖਣੀ, zero ਛਾਛ)
+        run: |
+          if grep -rn "ਛਾਛ" src/ prisma/; then
+            echo "ERROR: Prohibited legacy term found. Use ਮੱਖਣੀ for Buttermilk."
+            exit 1
+          fi
+
+      - name: Production dependency vulnerability audit (informational gate)
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Verify production build
+        run: pnpm build
+
+  deploy-staging:
+    name: Deploy to Staging Environment
+    needs: quality-security-gate
+    if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Staging deployment hook (configure VERCEL_TOKEN / host CLI after client approval)
+        run: |
+          echo "Staging build verified. Connect approved hosting provider token in GitHub Secrets to activate automated staging push."
+
+  deploy-production:
+    name: Production Deployment (Requires Manual Owner Approval)
+    needs: quality-security-gate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Production deployment & migration gate
+        run: |
+          echo "Production approval gate active. Run prisma migrate deploy against verified backup before promoting build."

@@ -1,0 +1,1069 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum LivestockSpecies {
+  COW
+  BUFFALO
+}
+
+enum BreedGroup {
+  INDIAN_COW
+  INTERNATIONAL_CROSSBRED_COW
+  BUFFALO
+}
+
+enum ProductCategoryGroup {
+  MILK_PRODUCTS
+  TRADITIONAL_DAIRY
+}
+
+enum MeasurementUnit {
+  ML
+  LITRE
+  GRAM
+  KG
+  PACK
+  PIECE
+}
+
+enum PackagingConceptType {
+  GLASS_BOTTLE
+  MILK_POUCH
+  GHEE_JAR
+  PANEER_PACK
+  CURD_CONTAINER
+  BUTTER_PACK
+  LASSI_BOTTLE
+  CUSTOM
+}
+
+enum ProductMediaRole {
+  FRONT
+  PACKAGING
+  ANGLE
+  INGREDIENT
+  PROMOTIONAL
+  VIDEO
+  MODEL_3D
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  LIMITED
+  SEASONAL
+  ON_ENQUIRY
+  UNAVAILABLE
+}
+
+enum MediaAssetType {
+  IMAGE
+  VIDEO
+  MODEL_3D
+  PANORAMA_360
+}
+
+enum MediaFolder {
+  HERO
+  COWS
+  BUFFALOES
+  PRODUCTS
+  GALLERY
+  BRAND
+  VIRTUAL_TOUR
+}
+
+enum GalleryCategory {
+  OUR_COWS
+  OUR_BUFFALOES
+  FARM_LANDSCAPES
+  DAIRY_PRODUCTS
+  FARM_FACILITIES
+  FARM_ACTIVITIES
+  PRODUCT_PACKAGING
+  FARM_VIDEOS
+}
+
+enum VirtualTourZoneType {
+  ENTRANCE
+  COW_AREA
+  BUFFALO_AREA
+  FEEDING_AREA
+  DAIRY_DISPLAY
+  FARM_SURROUNDINGS
+  OTHER_PUBLIC
+}
+
+enum EnquiryType {
+  PRODUCT
+  COW_MILK
+  BUFFALO_MILK
+  PANEER
+  GHEE
+  CURD
+  COW
+  BUFFALO
+  LIVESTOCK
+  BULK_SUPPLY
+  RETAILER_DISTRIBUTOR
+  GENERAL
+  FARM_VISIT
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  ARCHIVED
+}
+
+enum FarmVisitStatus {
+  RECEIVED
+  UNDER_REVIEW
+  APPROVED
+  DECLINED
+  COMPLETED
+  CANCELLED
+}
+
+enum CommercialBusinessType {
+  RETAIL_SHOP
+  GROCERY
+  RESTAURANT
+  HOTEL
+  DISTRIBUTOR
+  COMMERCIAL_OTHER
+}
+
+enum CommunicationChannel {
+  EMAIL
+  PHONE
+  WHATSAPP
+  INTERNAL_NOTE
+}
+
+enum PackagingApprovalState {
+  DRAFT
+  APPROVED
+  PUBLISHED
+}
+
+enum ContentPublishStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TranslationApprovalStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+  PUBLISHED
+}
+
+// ============================================================================
+// 1. LIVESTOCK DOMAIN (Breeds Taxonomy, Cow Profiles, Buffalo Profiles)
+// ============================================================================
+
+model AnimalBreed {
+  id                       String           @id @default(cuid())
+  slug                     String           @unique
+  species                  LivestockSpecies
+  breedGroup               BreedGroup       @default(INDIAN_COW)
+  nameEn                   String
+  namePa                   String?
+  originRegion             String?
+  descriptionEn            String?          @db.Text
+  descriptionPa            String?          @db.Text
+  generalCharacteristicsEn String?          @db.Text
+  generalCharacteristicsPa String?          @db.Text
+  dairyFarmingNotesEn      String?          @db.Text
+  dairyFarmingNotesPa      String?          @db.Text
+  imageUrl                 String?
+  /// Strictly false unless the farm owner confirms this breed is present at Ranja Dairy Farmer
+  isPresentAtFarm          Boolean          @default(false)
+  isVerified               Boolean          @default(false)
+  displayOrder             Int              @default(0)
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+
+  cows      CowProfile[]
+  buffaloes BuffaloProfile[]
+
+  @@index([species, breedGroup, isPresentAtFarm])
+  @@index([isVerified, displayOrder])
+}
+
+model CowProfile {
+  id                       String    @id @default(cuid())
+  slug                     String    @unique
+  nameEn                   String
+  namePa                   String?
+  tagCode                  String?   @unique
+  breedId                  String?
+  ageLabelEn               String?
+  ageLabelPa               String?
+  verifiedSummaryEn        String?   @db.Text
+  verifiedSummaryPa        String?   @db.Text
+  generalCharacteristicsEn String?   @db.Text
+  generalCharacteristicsPa String?   @db.Text
+  publicFarmNotesEn        String?   @db.Text
+  publicFarmNotesPa        String?   @db.Text
+  verifiedAttributes       Json?
+  isFeatured               Boolean   @default(false)
+  isPublished              Boolean   @default(false)
+  isArchived               Boolean   @default(false)
+  publishedAt              DateTime?
+  archivedAt               DateTime?
+  displayOrder             Int       @default(0)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  breed     AnimalBreed?      @relation(fields: [breedId], references: [id], onDelete: SetNull)
+  media     CowMedia[]
+  enquiries CustomerEnquiry[]
+
+  @@index([isPublished, isArchived, isFeatured])
+  @@index([isPublished, isArchived, createdAt])
+  @@index([breedId])
+}
+
+model BuffaloProfile {
+  id                       String    @id @default(cuid())
+  slug                     String    @unique
+  nameEn                   String
+  namePa                   String?
+  tagCode                  String?   @unique
+  breedId                  String?
+  ageLabelEn               String?
+  ageLabelPa               String?
+  verifiedSummaryEn        String?   @db.Text
+  verifiedSummaryPa        String?   @db.Text
+  generalCharacteristicsEn String?   @db.Text
+  generalCharacteristicsPa String?   @db.Text
+  publicFarmNotesEn        String?   @db.Text
+  publicFarmNotesPa        String?   @db.Text
+  verifiedAttributes       Json?
+  isFeatured               Boolean   @default(false)
+  isPublished              Boolean   @default(false)
+  isArchived               Boolean   @default(false)
+  publishedAt              DateTime?
+  archivedAt               DateTime?
+  displayOrder             Int       @default(0)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  breed     AnimalBreed?      @relation(fields: [breedId], references: [id], onDelete: SetNull)
+  media     BuffaloMedia[]
+  enquiries CustomerEnquiry[]
+
+  @@index([isPublished, isArchived, isFeatured])
+  @@index([isPublished, isArchived, createdAt])
+  @@index([breedId])
+}
+
+// ============================================================================
+// 2. DAIRY PRODUCTS DOMAIN (Categories, Products, Variations, Availability, Collections)
+// ============================================================================
+
+model ProductCategory {
+  id            String               @id @default(cuid())
+  slug          String               @unique
+  categoryGroup ProductCategoryGroup @default(TRADITIONAL_DAIRY)
+  nameEn        String
+  namePa        String?
+  descriptionEn String?              @db.Text
+  descriptionPa String?              @db.Text
+  displayOrder  Int                  @default(0)
+  isPublished   Boolean              @default(false)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  products DairyProduct[]
+
+  @@index([categoryGroup, isPublished, displayOrder])
+}
+
+model DairyProduct {
+  id                    String               @id @default(cuid())
+  productCode           String?              @unique
+  slug                  String               @unique
+  categoryId            String
+  productType           String?
+  nameEn                String
+  namePa                String?
+  shortSummaryEn        String?              @db.Text
+  shortSummaryPa        String?              @db.Text
+  descriptionEn         String?              @db.Text
+  descriptionPa         String?              @db.Text
+  /// Strictly producer-verified information (zero invented nutrition/medical/certification claims)
+  ingredientsEn         String?              @db.Text
+  ingredientsPa         String?              @db.Text
+  allergenInfoEn        String?              @db.Text
+  allergenInfoPa        String?              @db.Text
+  storageInstructionsEn String?              @db.Text
+  storageInstructionsPa String?              @db.Text
+  /// Strictly displayed ONLY when verified shelf-life info is provided by the producer
+  shelfLifeInfoEn       String?              @db.Text
+  shelfLifeInfoPa       String?              @db.Text
+  verifiedDetails       Json?
+  packagingConceptType  PackagingConceptType @default(GLASS_BOTTLE)
+  model3dAssetUrl       String?
+  show360Viewer         Boolean              @default(false)
+  isFeatured            Boolean              @default(false)
+  isPublished           Boolean              @default(false)
+  isArchived            Boolean              @default(false)
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+  displayOrder          Int                  @default(0)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  category        ProductCategory                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  packagingSizes  ProductPackagingSize[]
+  availability    ProductAvailability?
+  media           ProductMedia[]
+  assets3d        Product3DAsset[]
+  inventories     ProductInventory[]
+  relatedFrom     ProductRelation[]               @relation("RelatedFromProduct")
+  relatedTo       ProductRelation[]               @relation("RelatedToProduct")
+  collections     FeaturedProductCollectionItem[]
+  enquiries       CustomerEnquiry[]
+
+  @@index([categoryId, isPublished, isArchived])
+  @@index([isPublished, isArchived, isFeatured, displayOrder])
+  @@index([isPublished, isArchived, createdAt])
+}
+
+model ProductPackagingSize {
+  id              String          @id @default(cuid())
+  productId       String
+  skuCode         String?
+  labelEn         String
+  labelPa         String?
+  sizeValue       Decimal?        @db.Decimal(10, 2)
+  measurementUnit   MeasurementUnit @default(LITRE)
+  variationType     String?
+  variationImageUrl String?
+  /// Optional: remains null until the farm owner explicitly supplies a price
+  price           Decimal?        @db.Decimal(10, 2)
+  currency        String          @default("INR")
+  isDefault       Boolean         @default(false)
+  isActive        Boolean         @default(true)
+  displayOrder    Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  product DairyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, isActive, displayOrder])
+}
+
+model ProductAvailability {
+  id        String             @id @default(cuid())
+  productId String             @unique
+  status    AvailabilityStatus @default(ON_ENQUIRY)
+  noteEn    String?
+  notePa    String?
+  updatedAt DateTime           @updatedAt
+
+  product DairyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Product3DAsset {
+  id                 String                 @id @default(cuid())
+  productId          String
+  assetFormat        String                 @default("PROCEDURAL") /// PROCEDURAL | GLB | GLTF
+  modelUrl           String?
+  proceduralModelKey String?
+  previewImageUrl    String?
+  compressionMethod  String? /// e.g. DRACO_KTX2 | PROCEDURAL_LATHE
+  triangleCount      Int?
+  ownershipLicense   String                 @default("Original Ranja Dairy Farmer Concept Asset")
+  isProposedConcept  Boolean                @default(true)
+  packagingState     PackagingApprovalState @default(DRAFT)
+  isActive           Boolean                @default(true)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  product DairyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, isActive, packagingState])
+}
+
+model ProductInventory {
+  id                String   @id @default(cuid())
+  productId         String
+  packagingLabel    String   @default("Standard")
+  quantityOnHand    Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  isTrackingEnabled Boolean  @default(false)
+  notes             String?
+  updatedAt         DateTime @updatedAt
+  createdAt         DateTime @default(now())
+
+  product     DairyProduct          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  adjustments InventoryAdjustment[]
+
+  @@unique([productId, packagingLabel])
+  @@index([isTrackingEnabled, quantityOnHand])
+}
+
+model InventoryAdjustment {
+  id          String   @id @default(cuid())
+  inventoryId String
+  delta       Int
+  previousQty Int
+  newQty      Int
+  reason      String
+  actorId     String?
+  createdAt   DateTime @default(now())
+
+  inventory ProductInventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  actor     Administrator?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([inventoryId, createdAt])
+}
+
+model ProductRelation {
+  sourceProductId  String
+  relatedProductId String
+  relationType     String @default("EDITORIAL") /// CATEGORY | COLLECTION | EDITORIAL
+  sortOrder        Int    @default(0)
+
+  sourceProduct  DairyProduct @relation("RelatedFromProduct", fields: [sourceProductId], references: [id], onDelete: Cascade)
+  relatedProduct DairyProduct @relation("RelatedToProduct", fields: [relatedProductId], references: [id], onDelete: Cascade)
+
+  @@id([sourceProductId, relatedProductId])
+  @@index([sourceProductId, sortOrder])
+}
+
+model FeaturedProductCollection {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  nameEn        String
+  namePa        String?
+  descriptionEn String?  @db.Text
+  displayOrder  Int      @default(0)
+  isPublished   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items FeaturedProductCollectionItem[]
+
+  @@index([isPublished, displayOrder])
+}
+
+model FeaturedProductCollectionItem {
+  collectionId String
+  productId    String
+  sortOrder    Int    @default(0)
+
+  collection FeaturedProductCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product    DairyProduct              @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@index([collectionId, sortOrder])
+}
+
+// ============================================================================
+// 3. MEDIA ASSETS & POLYMORPHIC GALLERIES
+// ============================================================================
+
+model MediaAsset {
+  id              String          @id @default(cuid())
+  url             String
+  storageKey      String          @unique
+  assetType       MediaAssetType  @default(IMAGE)
+  folder          MediaFolder     @default(GALLERY)
+  galleryCategory GalleryCategory @default(FARM_LANDSCAPES)
+  altTextEn       String
+  altTextPa       String?
+  captionEn       String?
+  captionPa       String?
+  thumbnailUrl    String?
+  videoEmbedUrl   String?
+  captionsUrl     String?
+  ownershipSource String?
+  width           Int?
+  height          Int?
+  sizeBytes       Int?
+  mimeType        String?
+  isFeatured      Boolean         @default(false)
+  isIllustrative  Boolean         @default(false)
+  isPublished     Boolean         @default(false)
+  isArchived      Boolean         @default(false)
+  archivedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  cowLinks     CowMedia[]
+  buffaloLinks BuffaloMedia[]
+  productLinks ProductMedia[]
+
+  @@index([folder, assetType, isPublished])
+  @@index([galleryCategory, isPublished, isArchived, isFeatured])
+}
+
+model CowMedia {
+  cowId        String
+  mediaAssetId String
+  isPrimary    Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  cow        CowProfile @relation(fields: [cowId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@id([cowId, mediaAssetId])
+  @@index([cowId, sortOrder])
+}
+
+model BuffaloMedia {
+  buffaloId    String
+  mediaAssetId String
+  isPrimary    Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  buffalo    BuffaloProfile @relation(fields: [buffaloId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset     @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@id([buffaloId, mediaAssetId])
+  @@index([buffaloId, sortOrder])
+}
+
+model ProductMedia {
+  productId         String
+  mediaAssetId      String
+  mediaRole         ProductMediaRole @default(FRONT)
+  isProposedConcept Boolean          @default(false)
+  isPrimary         Boolean          @default(false)
+  sortOrder         Int              @default(0)
+
+  product    DairyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset   @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@id([productId, mediaAssetId])
+  @@index([productId, sortOrder])
+}
+
+// ============================================================================
+// 4. CUSTOMER ENQUIRIES
+// ============================================================================
+
+model CustomerEnquiry {
+  id                String        @id @default(cuid())
+  referenceCode     String        @unique
+  enquiryType       EnquiryType   @default(GENERAL)
+  customerName      String
+  phone             String
+  email             String?
+  preferredLanguage String        @default("en")
+  selectedPackaging String?
+  requestedQuantity String?
+  selectedProducts  Json?
+  verifiedBreed     String?
+  message           String        @db.Text
+  sourceChannel     String        @default("WEB_FORM")
+  productId         String?
+  cowId             String?
+  buffaloId         String?
+  status            EnquiryStatus @default(NEW)
+  assignedToId      String?
+  followUpDate      DateTime?
+  adminNotes        String?       @db.Text
+  consentAccepted   Boolean       @default(true)
+  consentTimestamp  DateTime      @default(now())
+  isArchived        Boolean       @default(false)
+  archivedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  product        DairyProduct?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  cow            CowProfile?            @relation(fields: [cowId], references: [id], onDelete: SetNull)
+  buffalo        BuffaloProfile?        @relation(fields: [buffaloId], references: [id], onDelete: SetNull)
+  assignedTo     Administrator?         @relation("AssignedEnquiries", fields: [assignedToId], references: [id], onDelete: SetNull)
+  statusHistory  EnquiryStatusHistory[]
+  communications CommunicationRecord[]
+
+  @@index([status, isArchived, createdAt])
+  @@index([enquiryType, createdAt])
+  @@index([assignedToId])
+}
+
+model BulkSupplyEnquiry {
+  id                String                 @id @default(cuid())
+  referenceCode     String                 @unique
+  businessName      String
+  businessType      CommercialBusinessType @default(RETAIL_SHOP)
+  contactPerson     String
+  phone             String
+  email             String?
+  requestedProducts Json
+  estimatedQuantity String
+  supplyFrequency   String
+  deliveryArea      String
+  requirements      String?                @db.Text
+  preferredLanguage String                 @default("en")
+  status            EnquiryStatus          @default(NEW)
+  assignedToId      String?
+  followUpDate      DateTime?
+  adminNotes        String?                @db.Text
+  consentAccepted   Boolean                @default(true)
+  isArchived        Boolean                @default(false)
+  archivedAt        DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  assignedTo Administrator? @relation("AssignedBulkEnquiries", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, isArchived, createdAt])
+  @@index([businessType])
+}
+
+model EnquiryStatusHistory {
+  id          String        @id @default(cuid())
+  enquiryId   String
+  fromStatus  EnquiryStatus?
+  toStatus    EnquiryStatus
+  changedById String?
+  note        String?       @db.Text
+  createdAt   DateTime      @default(now())
+
+  enquiry   CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  changedBy Administrator?  @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([enquiryId, createdAt])
+}
+
+model CommunicationRecord {
+  id             String               @id @default(cuid())
+  enquiryId      String
+  channel        CommunicationChannel @default(INTERNAL_NOTE)
+  direction      String               @default("INTERNAL") /// OUTBOUND | INBOUND | INTERNAL
+  subject        String?
+  body           String               @db.Text
+  sentById       String?
+  deliveryStatus String?
+  createdAt      DateTime             @default(now())
+
+  enquiry CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sentBy  Administrator?  @relation(fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([enquiryId, createdAt])
+}
+
+model ResponseTemplate {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  category  String
+  titleEn   String
+  titlePa   String?
+  subjectEn String
+  bodyEn    String   @db.Text
+  bodyPa    String?  @db.Text
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationLog {
+  id            String   @id @default(cuid())
+  channel       String   @default("EMAIL")
+  recipient     String
+  templateSlug  String
+  referenceCode String?
+  status        String   @default("SKIPPED_UNCONFIGURED") /// QUEUED | SENT | FAILED | SKIPPED_UNCONFIGURED
+  attempts      Int      @default(0)
+  lastError     String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([referenceCode])
+}
+
+model CustomerFeedback {
+  id                     String        @id @default(cuid())
+  referenceCode          String        @unique
+  customerName           String?
+  category               String
+  productOrServiceRef    String?
+  message                String        @db.Text
+  contactInfo            String?
+  /// Strictly private by default — never displayed publicly as a testimonial without explicit consent
+  allowPublicTestimonial Boolean       @default(false)
+  status                 EnquiryStatus @default(NEW)
+  adminResponse          String?       @db.Text
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ============================================================================
+// 5. ADMINISTRATORS, ROLES, PERMISSIONS & AUDIT RECORDS (RBAC)
+// ============================================================================
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions    RolePermission[]
+  administrators Administrator[]
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  code        String @unique
+  description String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Administrator {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  fullName            String
+  passwordHash        String
+  roleId              String
+  isActive            Boolean   @default(true)
+  twoFactorEnabled    Boolean   @default(false)
+  twoFactorSecret     String?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  role                  Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  updatedContents       WebsiteContent[]
+  updatedSettings       BusinessSetting[]
+  auditLogs             AdminAuditLog[]
+  assignedEnquiries     CustomerEnquiry[]      @relation("AssignedEnquiries")
+  assignedBulkEnquiries BulkSupplyEnquiry[]    @relation("AssignedBulkEnquiries")
+  statusChanges         EnquiryStatusHistory[]
+  communications        CommunicationRecord[]
+  sessions              AdminSessionRecord[]
+  passwordResetTokens   PasswordResetToken[]
+  inventoryAdjustments  InventoryAdjustment[]
+  homepageEdits         HomepageSectionConfig[]
+  contentRevisions      ContentRevision[]
+
+  @@index([roleId, isActive])
+}
+
+model AdminSessionRecord {
+  id              String    @id @default(cuid())
+  jti             String    @unique
+  administratorId String
+  userAgent       String?
+  ipAddress       String?
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  administrator Administrator @relation(fields: [administratorId], references: [id], onDelete: Cascade)
+
+  @@index([administratorId, revokedAt, expiresAt])
+}
+
+model PasswordResetToken {
+  id              String    @id @default(cuid())
+  administratorId String
+  tokenHash       String    @unique
+  expiresAt       DateTime
+  usedAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  administrator Administrator @relation(fields: [administratorId], references: [id], onDelete: Cascade)
+
+  @@index([administratorId, expiresAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor Administrator? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// 6. WEBSITE CONTENT (CMS / SEO / BANNERS) & BUSINESS SETTINGS
+// ============================================================================
+
+model WebsiteContent {
+  id                 String               @id @default(cuid())
+  pageKey            String               @unique
+  titleEn            String
+  titlePa            String?
+  contentBlocksEn    Json?
+  contentBlocksPa    Json?
+  seoTitleEn         String?
+  seoTitlePa         String?
+  seoDescEn          String?
+  seoDescPa          String?
+  ogImageUrl         String?
+  publishStatus      ContentPublishStatus @default(DRAFT)
+  scheduledPublishAt DateTime?
+  approvedAt         DateTime?
+  updatedById        String?
+  updatedAt          DateTime             @updatedAt
+
+  updatedBy Administrator?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  revisions ContentRevision[]
+
+  @@index([publishStatus, scheduledPublishAt])
+}
+
+model ContentRevision {
+  id               String   @id @default(cuid())
+  websiteContentId String
+  versionNumber    Int
+  titleEn          String
+  titlePa          String?
+  bodySnapshotJson Json
+  seoSnapshotJson  Json?
+  changeSummary    String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+
+  websiteContent WebsiteContent @relation(fields: [websiteContentId], references: [id], onDelete: Cascade)
+  createdBy      Administrator? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([websiteContentId, versionNumber])
+}
+
+model HomepageSectionConfig {
+  id                 String               @id @default(cuid())
+  sectionKey         String               @unique
+  titleEn            String
+  titlePa            String?
+  subtitleEn         String?              @db.Text
+  subtitlePa         String?              @db.Text
+  isVisible          Boolean              @default(true)
+  sortOrder          Int                  @default(0)
+  publishStatus      ContentPublishStatus @default(PUBLISHED)
+  scheduledPublishAt DateTime?
+  configJson         Json?
+  updatedById        String?
+  updatedAt          DateTime             @updatedAt
+
+  updatedBy Administrator? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isVisible, sortOrder])
+}
+
+model AnalyticsDailySnapshot {
+  id                String   @id @default(cuid())
+  date              DateTime @unique
+  pageViews         Int      @default(0)
+  productViews      Int      @default(0)
+  livestockViews    Int      @default(0)
+  enquiryCount      Int      @default(0)
+  visitRequestCount Int      @default(0)
+  topCategorySlug   String?
+  createdAt         DateTime @default(now())
+
+  @@index([date])
+}
+
+model BusinessSetting {
+  id               String   @id @default(cuid())
+  singletonKey     String   @unique @default("OFFICIAL")
+  businessName     String   @default("Ranja Dairy Farmer")
+  establishedYear  Int      @default(2017)
+  address          String   @default("Ranjeetpur")
+  mobile           String   @default("2366328231")
+  whatsappEnabled  Boolean  @default(false)
+  whatsappNumber   String   @default("2366328231")
+  taglineEn        String   @default("Rooted in Tradition. Rich in Freshness.")
+  taglinePa        String?  @default("ਰਵਾਇਤਾਂ ਨਾਲ ਜੁੜੇ, ਤਾਜ਼ਗੀ ਨਾਲ ਭਰਪੂਰ।")
+  supportedLocales String[] @default(["en", "pa"])
+  languageSettings Json?
+  logoAssetUrl     String   @default("/brand/logo-placeholder.svg")
+  socialLinks      Json?
+  businessHoursEn     String?
+  businessHoursPa     String?
+  verifiedFullAddress String?
+  verifiedMapLat      Float?
+  verifiedMapLng      Float?
+  verifiedMapEmbedUrl String?
+  isMapActivated      Boolean  @default(false)
+  updatedById         String?
+  updatedAt        DateTime @updatedAt
+
+  updatedBy Administrator? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+// ============================================================================
+// 7. FARM STORY, MILESTONES, AUTHORIZED TEAM, VIRTUAL TOUR & FARM VISITS
+// ============================================================================
+
+model FarmMilestone {
+  id            String   @id @default(cuid())
+  year          Int
+  titleEn       String
+  titlePa       String?
+  descriptionEn String   @db.Text
+  descriptionPa String?  @db.Text
+  isVerified    Boolean  @default(false)
+  isPublished   Boolean  @default(false)
+  displayOrder  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isPublished, displayOrder, year])
+}
+
+model FarmTeamMember {
+  id                    String   @id @default(cuid())
+  fullName              String
+  roleTitleEn           String
+  roleTitlePa           String?
+  bioEn                 String?  @db.Text
+  bioPa                 String?  @db.Text
+  photoUrl              String?
+  hasPublicationConsent Boolean  @default(false)
+  isPublished           Boolean  @default(false)
+  displayOrder          Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([isPublished, hasPublicationConsent, displayOrder])
+}
+
+model VirtualTourLocation {
+  id               String              @id @default(cuid())
+  slug             String              @unique
+  zoneType         VirtualTourZoneType @default(ENTRANCE)
+  nameEn           String
+  namePa           String?
+  descriptionEn    String              @db.Text
+  descriptionPa    String?             @db.Text
+  panoramaUrl      String?
+  previewImageUrl  String?
+  isIllustrative3D Boolean             @default(true)
+  isPublicApproved Boolean             @default(false)
+  isPublished      Boolean             @default(false)
+  displayOrder     Int                 @default(0)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  hotspots VirtualTourHotspot[]
+
+  @@index([isPublished, isPublicApproved, displayOrder])
+}
+
+model VirtualTourHotspot {
+  id                 String   @id @default(cuid())
+  locationId         String
+  titleEn            String
+  titlePa            String?
+  descriptionEn      String   @db.Text
+  descriptionPa      String?  @db.Text
+  posX               Float    @default(0)
+  posY               Float    @default(1.2)
+  posZ               Float    @default(0)
+  targetLocationSlug String?
+  sortOrder          Int      @default(0)
+
+  location VirtualTourLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([locationId, sortOrder])
+}
+
+model FarmVisitEnquiry {
+  id                String          @id @default(cuid())
+  referenceCode     String          @unique
+  visitorName       String
+  phone             String
+  preferredDate     String
+  visitorCount      Int             @default(1)
+  purpose           String
+  message           String?         @db.Text
+  preferredLanguage String          @default("en")
+  status            FarmVisitStatus @default(RECEIVED)
+  adminNotes        String?         @db.Text
+  consentAccepted   Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ============================================================================
+// 8. BILINGUAL TRANSLATIONS (EN & PA), APPROVAL WORKFLOWS & REVISIONS
+// ============================================================================
+
+model TranslationEntry {
+  id           String                    @id @default(cuid())
+  namespace    String                    @default("UI") /// UI | PRODUCT | LIVESTOCK | BREED | PAGE | TEMPLATE
+  entityId     String?
+  key          String
+  textEn       String                    @db.Text
+  textPa       String?                   @db.Text
+  status       TranslationApprovalStatus @default(DRAFT)
+  approvedById String?
+  approvedAt   DateTime?
+  updatedById  String?
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  revisions TranslationRevision[]
+
+  @@unique([namespace, key])
+  @@index([namespace, status])
+}
+
+model TranslationRevision {
+  id                 String   @id @default(cuid())
+  translationEntryId String
+  versionNumber      Int
+  textEn             String   @db.Text
+  textPa             String?  @db.Text
+  changeSummary      String?
+  actorId            String?
+  createdAt          DateTime @default(now())
+
+  translationEntry TranslationEntry @relation(fields: [translationEntryId], references: [id], onDelete: Cascade)
+
+  @@index([translationEntryId, versionNumber])
+}
+
+model LanguagePreferenceSummary {
+  id            String   @id @default(cuid())
+  locale        String   @unique /// en | pa
+  selectionCount Int     @default(0)
+  updatedAt     DateTime @updatedAt
+}
